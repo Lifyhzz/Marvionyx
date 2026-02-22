@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+
+{% block title %}Pusat Kontrol - Marvionyx{% endblock %}
+{% block header_title %}Pusat Kontrol Oseanografi{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+    
+    {% for key, item in metrics.items() %}
+    <div class="bg-gradient-to-br from-white to-slate-50/80 rounded-3xl p-6 border border-slate-200/60 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(8,145,178,0.1)] transition-all duration-500 relative overflow-hidden group">
+        
+        <div class="absolute -right-10 -top-10 w-32 h-32 bg-gradient-to-br from-white/40 to-white/0 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-700"></div>
+
+        <div class="flex justify-between items-start mb-4 relative z-10">
+            <div>
+                <p class="text-[13px] font-bold text-slate-400 mb-1 uppercase tracking-widest">{{ item.label }}</p>
+                <h3 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-slate-800 to-slate-600 flex items-baseline gap-1 mt-1">
+                    <span id="val-{{ key }}">{{ item.nilai }}</span> 
+                    <span class="text-sm font-semibold text-slate-400">{{ item.satuan }}</span>
+                </h3>
+            </div>
+            <div class="w-12 h-12 flex items-center justify-center {{ item.bg_color }} rounded-2xl shadow-inner border {{ item.border_color }} group-hover:-translate-y-1 transition-transform duration-300">
+                <i class="fa-solid {{ item.icon }} text-xl {{ item.text_color }}"></i>
+            </div>
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-slate-100/80 relative z-10 flex flex-col gap-3">
+            <div class="flex items-center justify-between text-xs font-semibold">
+                <span class="{{ item.text_color }} bg-white px-2.5 py-1 rounded-lg border {{ item.border_color }} shadow-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-bolt"></i> {{ item.status }}
+                </span>
+                <span class="text-emerald-500 flex items-center gap-1"><i class="fa-solid fa-arrow-trend-up"></i> +1.2%</span>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                <div class="h-1.5 rounded-full {{ item.bg_color.replace('/80', '').replace('50', '400') }} w-[75%] group-hover:w-[85%] transition-all duration-1000"></div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    
+    <div class="lg:col-span-2 bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-200/60 p-7 flex flex-col">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                 <h2 class="text-lg font-extrabold text-slate-800">Telemetri Fluktuasi Real-Time</h2>
+                 <p class="text-sm text-slate-500 font-medium">Data diperbarui otomatis setiap 3 detik.</p>
+            </div>
+            <div class="flex items-center gap-2 bg-emerald-50 text-emerald-600 px-3 py-1.5 rounded-xl border border-emerald-100 text-xs font-bold animate-pulse">
+                <div class="w-2 h-2 rounded-full bg-emerald-500"></div> LIVE
+            </div>
+        </div>
+        
+        <div class="relative flex-1 w-full min-h-[350px]">
+            <canvas id="realtimeChart"></canvas>
+        </div>
+    </div>
+
+    <div class="bg-gradient-to-b from-slate-900 to-slate-800 rounded-3xl shadow-xl border border-slate-700 p-7 text-white flex flex-col relative overflow-hidden">
+        <i class="fa-solid fa-server absolute -right-6 -bottom-6 text-9xl text-slate-700/30"></i>
+        
+        <h2 class="text-lg font-extrabold text-white flex items-center gap-2 mb-6 relative z-10">
+            <i class="fa-solid fa-terminal text-cyan-400"></i> Sistem Event Log
+        </h2>
+        
+        <div class="flex-1 overflow-y-auto pr-2 space-y-5 custom-scrollbar relative z-10" id="activityFeed">
+            <div class="flex gap-4 border-b border-slate-700/50 pb-4">
+                <div class="w-2 h-2 rounded-full bg-cyan-400 mt-1.5 shadow-[0_0_8px_#22d3ee]"></div>
+                <div>
+                    <p class="text-sm font-semibold text-slate-200">Koneksi API Stabil</p>
+                    <p class="text-xs text-slate-400 font-mono mt-1">10:00:21 - Ping 12ms</p>
+                </div>
+            </div>
+            <div class="flex gap-4 border-b border-slate-700/50 pb-4">
+                <div class="w-2 h-2 rounded-full bg-orange-400 mt-1.5 shadow-[0_0_8px_#fb923c]"></div>
+                <div>
+                    <p class="text-sm font-semibold text-slate-200">Suhu Sektor B Naik</p>
+                    <p class="text-xs text-slate-400 font-mono mt-1">09:55:10 - Ambang batas wajar</p>
+                </div>
+            </div>
+            <div class="flex gap-4 pb-2">
+                <div class="w-2 h-2 rounded-full bg-emerald-400 mt-1.5 shadow-[0_0_8px_#34d399]"></div>
+                <div>
+                    <p class="text-sm font-semibold text-slate-200">Sistem Boot Selesai</p>
+                    <p class="text-xs text-slate-400 font-mono mt-1">09:00:00 - All Systems Go</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // 1. KONFIGURASI CHART.JS DENGAN DESAIN GLOWING
+    const ctx = document.getElementById('realtimeChart').getContext('2d');
+    
+    // Gradasi Area Bawah Garis Suhu
+    let gradientOrange = ctx.createLinearGradient(0, 0, 0, 400);
+    gradientOrange.addColorStop(0, 'rgba(249, 115, 22, 0.4)');
+    gradientOrange.addColorStop(1, 'rgba(249, 115, 22, 0.0)');
+
+    // Inisialisasi Data Kosong (akan diisi otomatis oleh API)
+    const initialDataLength = 10;
+    const labels = Array(initialDataLength).fill('');
+    const suhuData = Array(initialDataLength).fill(null);
+    const arusData = Array(initialDataLength).fill(null);
+
+    const realtimeChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Suhu Permukaan (°C)',
+                data: suhuData,
+                borderColor: '#f97316',
+                backgroundColor: gradientOrange,
+                borderWidth: 3,
+                pointBackgroundColor: '#fff',
+                pointBorderColor: '#f97316',
+                pointBorderWidth: 2,
+                pointRadius: 4,
+                fill: true,
+                tension: 0.4 // Garis melengkung mulus
+            },
+            {
+                label: 'Kecepatan Arus (m/s)',
+                data: arusData,
+                borderColor: '#06b6d4',
+                backgroundColor: 'transparent',
+                borderWidth: 3,
+                borderDash: [5, 5],
+                pointBackgroundColor: '#06b6d4',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 4,
+                tension: 0.4,
+                yAxisID: 'y1'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 800, easing: 'easeOutQuart' },
+            interaction: { mode: 'index', intersect: false },
+            plugins: { 
+                legend: { position: 'top', align: 'end', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Inter', weight: '600', size: 12 } } },
+                tooltip: { backgroundColor: 'rgba(15, 23, 42, 0.9)', titleFont: { family: 'Inter', size: 14 }, bodyFont: { family: 'Inter', size: 13 }, padding: 12, cornerRadius: 12 }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 11 }, color: '#94a3b8' } },
+                y: { type: 'linear', display: true, position: 'left', min: 27, max: 32, grid: { borderDash: [4, 4], color: '#f1f5f9' }, ticks: { color: '#94a3b8', font: { family: 'Inter' } } },
+                y1: { type: 'linear', display: true, position: 'right', min: 0.5, max: 3.5, grid: { display: false }, ticks: { color: '#94a3b8', font: { family: 'Inter' } } }
+            }
+        }
+    });
+
+    // 2. FUNGSI POLLING MENGAMBIL DATA API SETIAP 3 DETIK
+    setInterval(() => {
+        fetch('/api/chart-realtime')
+            .then(res => res.json())
+            .then(data => {
+                // Update Angka di Kartu Atas secara langsung
+                document.getElementById('val-suhu').innerText = data.suhu;
+                document.getElementById('val-arus').innerText = data.arus;
+
+                // Memasukkan data baru ke array Grafik
+                realtimeChart.data.labels.push(data.waktu);
+                realtimeChart.data.datasets[0].data.push(data.suhu);
+                realtimeChart.data.datasets[1].data.push(data.arus);
+
+                // Hapus data paling awal agar grafik berjalan seperti treadmill (maks 10 titik)
+                if (realtimeChart.data.labels.length > 10) {
+                    realtimeChart.data.labels.shift();
+                    realtimeChart.data.datasets[0].data.shift();
+                    realtimeChart.data.datasets[1].data.shift();
+                }
+
+                realtimeChart.update(); // Render ulang grafik
+
+                // Tambahkan efek tulisan di Log Aktivitas secara acak
+                if(Math.random() > 0.6) { addActivityLog(data.waktu, data.suhu); }
+            });
+    }, 3000);
+
+    // 3. FUNGSI MENAMBAH LOG AKTIVITAS (Membuat UI tampak sibuk/detail)
+    function addActivityLog(waktu, suhu) {
+        const feed = document.getElementById('activityFeed');
+        let statusText = "Data Terkalibrasi"; let color = "cyan"; let bg = "bg-cyan-400"; let glow = "shadow-[0_0_8px_#22d3ee]";
+        
+        if(suhu > 29.5) { statusText = "Peringatan Suhu Naik"; color = "orange"; bg = "bg-orange-400"; glow = "shadow-[0_0_8px_#fb923c]"; }
+
+        const newLog = document.createElement('div');
+        newLog.className = 'flex gap-4 border-b border-slate-700/50 pb-4 animate-[fadeIn_0.5s_ease-out]';
+        newLog.innerHTML = `
+            <div class="w-2 h-2 rounded-full ${bg} mt-1.5 ${glow}"></div>
+            <div>
+                <p class="text-sm font-semibold text-slate-200">${statusText}</p>
+                <p class="text-xs text-slate-400 font-mono mt-1">${waktu} - Otomatis</p>
+            </div>
+        `;
+        feed.insertBefore(newLog, feed.firstChild); // Masukkan ke paling atas
+        if(feed.children.length > 5) feed.removeChild(feed.lastChild); // Batasi maks 5 log
+    }
+</script>
+
+<style>
+    /* Animasi kustom untuk Log Aktivitas masuk */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+{% endblock %}
